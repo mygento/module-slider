@@ -14,22 +14,35 @@ use Mygento\Slider\Model\EntityResolverPool;
 
 class BannerLinkedEntity
 {
-    public function __construct(private EntityResolverPool $poolResolver) {}
+    public function __construct(
+        private EntityResolverPool $poolResolver,
+        private LinkResolver $linkResolver,
+    ) {}
 
-    public function addEntities(array $items, int $storeId, array $requestedFields = []): array
-    {
+    public function addEntities(
+        array $items,
+        int $storeId,
+        array $requestedFields = [],
+    ): array {
         $idsByType = $this->collectIdsByType($items);
-        $resolved = $this->resolveEntities($idsByType, $storeId, $requestedFields);
+        $resolved = $this->resolveEntities(
+            $idsByType,
+            $storeId,
+            $requestedFields,
+        );
 
         foreach ($items as &$item) {
             $this->addEntityIdentitiesField($item, $resolved);
         }
+        unset($item);
 
-        return $items;
+        return $this->linkResolver->addLinks($items, $resolved);
     }
 
-    private function addEntityIdentitiesField(array &$item, array $resolved): void
-    {
+    private function addEntityIdentitiesField(
+        array &$item,
+        array $resolved,
+    ): void {
         $type = $item['entity_type'] ?? null;
         $identifier = $item['entity_identifier'] ?? null;
 
@@ -42,6 +55,7 @@ class BannerLinkedEntity
         if (!$resolvedEntity) {
             return;
         }
+
         $item['entity'] = $resolvedEntity;
         $item['entity']['entity_type'] = $type;
     }
@@ -64,8 +78,11 @@ class BannerLinkedEntity
         return $idsByType;
     }
 
-    private function resolveEntities(array $idsByType, int $storeId, array $requestedFields = []): array
-    {
+    private function resolveEntities(
+        array $idsByType,
+        int $storeId,
+        array $requestedFields = [],
+    ): array {
         $resolved = [];
 
         foreach ($idsByType as $type => $ids) {

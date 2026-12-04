@@ -18,14 +18,12 @@ use Mygento\ImageCommon\Model\Resizer;
 use Mygento\Slider\Api\Data\BannerInterface;
 use Mygento\Slider\Api\Data\SliderInterface;
 use Mygento\Slider\Model\Builder\BannerLinkedEntity;
-use Mygento\Slider\Model\Builder\LinkResolver;
 use Mygento\Slider\Model\ResourceModel\Banner;
 
 class BannerBuilder
 {
     public function __construct(
         private Resizer $service,
-        private LinkResolver $linkResolver,
         private DateTime $date,
         private Uid $idEncoder,
         private StoreManagerInterface $storeManager,
@@ -41,7 +39,6 @@ class BannerBuilder
         $height = $this->getIntegerOption($options, 'height');
         $widthS = $this->getIntegerOption($options, 'width_small');
         $heightS = $this->getIntegerOption($options, 'height_small');
-
         $currentDate = $this->date->gmtDate();
 
         /** @var Banner\Collection $collection */
@@ -62,61 +59,79 @@ class BannerBuilder
         ]);
 
         $result = [];
+
         foreach ($collection as $entity) {
             $item = $entity->getData();
+
             if ($item['image'] === null) {
                 continue;
             }
 
             try {
                 $item['uid'] = $this->idEncoder->encode((string) $entity->getId());
-                $item['image_formats'] = $this->buildImageFormats($options, $item['image'], $item['small_image'] ?? null);
+                $item['image_formats'] = $this->buildImageFormats(
+                    $options,
+                    $item['image'],
+                    $item['small_image'] ?? null,
+                );
+
                 $defaultImg = $this->service->execute(
                     imagePath: $item['image'],
                     width: $width,
                     height: $height,
                     ext: $jpg ? 'jpg' : null,
                 );
+
                 $defaultSmallImg = $item['small_image'] ? $this->service->execute(
                     imagePath: $item['small_image'],
                     width: $widthS,
                     height: $heightS,
                     ext: $jpg ? 'jpg' : null,
                 ) : null;
+
                 $item['default'] = $defaultImg['url'];
                 $item['image'] = $item['default'];
                 $item['small_image'] = $defaultSmallImg['url'] ?? null;
+
                 $result[] = $item;
             } catch (LocalizedException) {
                 continue;
             }
         }
-        $storeId = (int) $this->storeManager->getStore()->getId();
-        $result = $this->linkedEntityBuilder->addEntities($result, $storeId, $requestedFields);
 
-        return $this->linkResolver->addLinks(
+        $storeId = (int) $this->storeManager->getStore()->getId();
+
+        return $this->linkedEntityBuilder->addEntities(
             $result,
             $storeId,
+            $requestedFields,
         );
     }
 
     private function getIntegerOption(array $options, string $key): ?int
     {
-        return isset($options[$key]) && $options[$key] !== null ? (int) $options[$key] : null;
+        return isset($options[$key]) && $options[$key] !== null
+            ? (int) $options[$key]
+            : null;
     }
 
-    private function buildImageFormats(array $options, string $image, ?string $smallImage = null): array
-    {
+    private function buildImageFormats(
+        array $options,
+        string $image,
+        ?string $smallImage = null,
+    ): array {
         $width = $this->getIntegerOption($options, 'width');
         $height = $this->getIntegerOption($options, 'height');
         $widthS = $this->getIntegerOption($options, 'width_small');
         $heightS = $this->getIntegerOption($options, 'height_small');
+
         $result = [];
 
         foreach (['avif', 'webp', 'jpg'] as $ext) {
             if (!isset($options[$ext]) || $options[$ext] !== true) {
                 continue;
             }
+
             $result[$ext]['image'] = $this->service->execute(
                 imagePath: $image,
                 width: $width,
@@ -127,6 +142,7 @@ class BannerBuilder
             if ($smallImage === null || $widthS === null) {
                 continue;
             }
+
             $result[$ext]['small_image'] = $this->service->execute(
                 imagePath: $smallImage,
                 width: $widthS,
