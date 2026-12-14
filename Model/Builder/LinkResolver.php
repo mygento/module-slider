@@ -60,12 +60,14 @@ class LinkResolver
             return;
         }
 
-        // Never expose an entity identifier as a URL.
-        $item['link'] = null;
-
         if (!isset($resolved[$type])) {
+            $item['link'] = $item['entity_identifier'];
+
             return;
         }
+
+        // Never expose an entity identifier as a URL.
+        $item['link'] = null;
 
         $resolvedEntity = $resolved[$type][$identifier] ?? null;
 
