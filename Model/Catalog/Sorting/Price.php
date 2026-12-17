@@ -34,9 +34,9 @@ class Price implements OptionInterface
         if ($collection->getLimitationFilters()->isUsingPriceIndex()) {
             $collection->getSelect()->order("price_index.min_price {$this->sortDirection}");
         } else {
-            $collection->addAttributeToSort('price', $this->sortDirection);
+            $collection->setOrder('price', $this->sortDirection);
         }
-        $collection->addAttributeToSort('entity_id', $this->secondarySortDirection);
+        $collection->setOrder('entity_id', $this->secondarySortDirection);
 
         return $collection;
     }

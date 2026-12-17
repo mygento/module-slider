@@ -31,8 +31,8 @@ class SimpleOption implements OptionInterface
     ): Collection {
         if ($this->attributeField && $this->sortDirection) {
             $collection->getSelect()->reset(Select::ORDER);
-            $collection->addAttributeToSort($this->attributeField, $this->sortDirection);
-            $collection->addAttributeToSort('entity_id', $this->secondarySortDirection);
+            $collection->setOrder($this->attributeField, $this->sortDirection);
+            $collection->setOrder('entity_id', $this->secondarySortDirection);
         }
 
         return $collection;
